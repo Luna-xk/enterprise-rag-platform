@@ -1,0 +1,51 @@
+[project]
+name = "rag-api"
+version = "0.1.0"
+description = "Private RAG backend API"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.18.5",
+    "argon2-cffi>=25.1.0",
+    "asyncpg>=0.31.0",
+    "celery>=5.6.3",
+    "email-validator>=2.3.0",
+    "fastapi>=0.139.0",
+    "openai>=2.45.0",
+    "pgvector>=0.5.0",
+    "pydantic-settings>=2.14.2",
+    "pyjwt>=2.13.0",
+    "pypdf>=6.14.2",
+    "python-docx>=1.2.0",
+    "python-multipart>=0.0.32",
+    "redis>=8.0.1",
+    "sqlalchemy[asyncio]>=2.0.51",
+    "tiktoken>=0.13.0",
+    "uvicorn[standard]>=0.51.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.28,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "mypy>=2.3.0",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "reportlab>=5.0.0",
+    "ruff>=0.15.21",
+]
+
+[tool.pytest.ini_options]
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated:starlette.exceptions.StarletteDeprecationWarning",
+]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true

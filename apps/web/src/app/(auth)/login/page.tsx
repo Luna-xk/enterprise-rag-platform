@@ -1,0 +1,67 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { useAuth } from "@/lib/auth-context";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const { client, setSession } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await client.login(email, password);
+      setSession(result.access_token, result.user.email);
+      router.push("/knowledge-bases");
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error ? submitError.message : "登录失败",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md items-center px-6">
+      <form className="card w-full space-y-4" onSubmit={onSubmit}>
+        <h1 className="text-2xl font-semibold">登录</h1>
+        <input
+          className="input"
+          placeholder="邮箱"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+        />
+        <input
+          className="input"
+          placeholder="密码"
+          type="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+        />
+        {error ? <p className="text-sm text-rose-400">{error}</p> : null}
+        <button className="button w-full" disabled={loading} type="submit">
+          {loading ? "登录中..." : "登录"}
+        </button>
+        <p className="text-sm text-slate-400">
+          还没有账号？{" "}
+          <Link className="text-indigo-300" href="/register">
+            立即注册
+          </Link>
+        </p>
+      </form>
+    </main>
+  );
+}

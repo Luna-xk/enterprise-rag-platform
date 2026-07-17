@@ -5,12 +5,19 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rag_api.auth.schemas import Credentials, TokenResponse, UserPublic
+from rag_api.auth.schemas import (
+    ChangePasswordRequest,
+    Credentials,
+    TokenResponse,
+    UserPublic,
+)
 from rag_api.auth.security import clear_refresh_cookie, set_refresh_cookie
 from rag_api.auth.service import (
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
     InvalidRefreshTokenError,
+    PasswordMismatchError,
+    change_password,
     login_user,
     register_user,
     revoke_refresh_token,
@@ -146,3 +153,26 @@ async def me(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     return current_user
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_password_endpoint(
+    payload: ChangePasswordRequest,
+    session: SessionDependency,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> None:
+    if payload.current_password == payload.new_password:
+        raise HTTPException(
+            status_code=422, detail="New password must differ from current password"
+        )
+    try:
+        await change_password(
+            session,
+            current_user,
+            payload.current_password,
+            payload.new_password,
+        )
+    except PasswordMismatchError as error:
+        raise HTTPException(
+            status_code=400, detail="Current password is incorrect"
+        ) from error

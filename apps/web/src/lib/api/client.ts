@@ -183,9 +183,22 @@ export class ApiClient {
   }
 
   me() {
-    return this.request<{ id: string; email: string; role: UserRole }>(
-      "/api/auth/me",
-    );
+    return this.request<{
+      id: string;
+      email: string;
+      role: UserRole;
+      is_active: boolean;
+    }>("/api/auth/me");
+  }
+
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.request<void>("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    });
   }
 
   listKnowledgeBases(includePublic = false) {
@@ -316,5 +329,20 @@ export class ApiClient {
     return this.request<
       Array<{ id: string; email: string; role: string; is_active: boolean }>
     >("/api/admin/users");
+  }
+
+  updateAdminUser(
+    userId: string,
+    payload: { role?: UserRole; is_active?: boolean },
+  ) {
+    return this.request<{
+      id: string;
+      email: string;
+      role: string;
+      is_active: boolean;
+    }>(`/api/admin/users/${userId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
   }
 }

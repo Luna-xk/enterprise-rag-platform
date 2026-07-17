@@ -272,6 +272,100 @@ def test_public_kb_conversation_allowed(
     assert conversation.json()["knowledge_base_id"] == kb["id"]
     get_settings.cache_clear()
 
+
+def test_change_password_and_login_with_new_password(
+    client: TestClient, authorize: Any
+) -> None:
+    headers = authorize("pwd@example.com")
+    wrong = client.post(
+        "/api/auth/change-password",
+        headers=headers,
+        json={
+            "current_password": "not-the-password",
+            "new_password": "brand new password 123",
+        },
+    )
+    assert wrong.status_code == 400
+
+    ok = client.post(
+        "/api/auth/change-password",
+        headers=headers,
+        json={
+            "current_password": "correct horse battery staple",
+            "new_password": "brand new password 123",
+        },
+    )
+    assert ok.status_code == 204
+
+    login = client.post(
+        "/api/auth/login",
+        json={
+            "email": "pwd@example.com",
+            "password": "brand new password 123",
+        },
+    )
+    assert login.status_code == 200
+
+
+def test_admin_can_toggle_user_and_role(
+    client: TestClient, monkeypatch: Any
+) -> None:
+    monkeypatch.setenv("ADMIN_EMAILS", "keeper@example.com")
+    get_settings.cache_clear()
+    admin = client.post(
+        "/api/auth/register",
+        json={
+            "email": "keeper@example.com",
+            "password": "correct horse battery staple",
+        },
+    )
+    admin_headers = {
+        "Authorization": f"Bearer {admin.json()['access_token']}"
+    }
+    member = client.post(
+        "/api/auth/register",
+        json={
+            "email": "member-toggle@example.com",
+            "password": "correct horse battery staple",
+        },
+    )
+    member_id = member.json()["user"]["id"]
+
+    promote = client.patch(
+        f"/api/admin/users/{member_id}",
+        headers=admin_headers,
+        json={"role": "admin"},
+    )
+    assert promote.status_code == 200
+    assert promote.json()["role"] == "admin"
+
+    deactivate = client.patch(
+        f"/api/admin/users/{member_id}",
+        headers=admin_headers,
+        json={"is_active": False},
+    )
+    assert deactivate.status_code == 200
+    assert deactivate.json()["is_active"] is False
+
+    blocked = client.post(
+        "/api/auth/login",
+        json={
+            "email": "member-toggle@example.com",
+            "password": "correct horse battery staple",
+        },
+    )
+    assert blocked.status_code == 401
+
+    self_demote = client.patch(
+        f"/api/admin/users/{admin.json()['user']['id']}",
+        headers=admin_headers,
+        json={"role": "user"},
+    )
+    assert self_demote.status_code == 400
+    get_settings.cache_clear()
+
+
+def test_alembic_admin_migration_present() -> None:
     from pathlib import Path
 
     migration = (

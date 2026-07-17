@@ -144,3 +144,19 @@ async def user_from_access_token(session: AsyncSession, token: str) -> User:
     if user is None or not user.is_active:
         raise InvalidCredentialsError
     return user
+
+
+class PasswordMismatchError(ValueError):
+    pass
+
+
+async def change_password(
+    session: AsyncSession,
+    user: User,
+    current_password: str,
+    new_password: str,
+) -> None:
+    if not verify_password(current_password, user.password_hash):
+        raise PasswordMismatchError
+    user.password_hash = hash_password(new_password)
+    await session.commit()

@@ -41,7 +41,9 @@ export default function HomePage() {
           </p>
           {accessToken ? (
             <div className="flex items-center gap-3 text-sm">
-              <span className="text-slate-400">{email}</span>
+              <Link className="text-slate-400 hover:text-indigo-300" href="/profile">
+                {email}
+              </Link>
               {role === "admin" ? (
                 <Link className="text-indigo-300" href="/admin">
                   管理端

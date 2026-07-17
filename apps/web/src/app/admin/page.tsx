@@ -29,7 +29,7 @@ export default function AdminHomePage() {
     <AdminShell>
       <h1 className="text-3xl font-semibold">管理概览</h1>
       <p className="mt-2 text-slate-400">
-        运营知识库流水线：上传 → 解析 → 切分 → 向量化 → 检索调试。
+        运营知识库流水线：上传 → 解析 → 切分 → 向量化 → 检索调试 / RAG 问答测试。
       </p>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <div className="card">
@@ -43,6 +43,18 @@ export default function AdminHomePage() {
         <Link className="card hover:border-indigo-500" href="/admin/retrieval-debug">
           <p className="text-lg font-medium">检索调试台</p>
           <p className="mt-2 text-sm text-slate-400">TopK / 阈值 / 命中片段</p>
+        </Link>
+        <Link className="card hover:border-indigo-500" href="/admin/rag-test">
+          <p className="text-lg font-medium">RAG 问答测试</p>
+          <p className="mt-2 text-sm text-slate-400">完整检索 + 生成 + 引用来源</p>
+        </Link>
+        <Link className="card hover:border-indigo-500" href="/admin/users">
+          <p className="text-lg font-medium">用户管理</p>
+          <p className="mt-2 text-sm text-slate-400">启停账号与调整角色</p>
+        </Link>
+        <Link className="card hover:border-indigo-500" href="/admin/profile">
+          <p className="text-lg font-medium">个人中心</p>
+          <p className="mt-2 text-sm text-slate-400">查看信息与修改密码</p>
         </Link>
       </div>
     </AdminShell>

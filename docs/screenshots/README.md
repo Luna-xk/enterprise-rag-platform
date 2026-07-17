@@ -6,6 +6,7 @@
 |------|----------|
 | `admin-pipeline.png` | `/admin/knowledge-bases/[id]`：文档状态、解析/切分/向量化时间线、重跑按钮 |
 | `retrieval-debug.png` | `/admin/retrieval-debug`：选库、问题、TopK/阈值滑条、命中片段与分数条 |
+| `rag-test.png` | `/admin/rag-test`：完整 RAG 问答与资料来源引用 |
 | `user-chatbot.png` | 用户首页 `/`：右下角打开 AI 客服弹窗，含知识库选择与流式回答 |
 | `chat-citations.png` | 问答区展示引用（文档名 + locator + 摘录） |
 | `auth.png` | 登录或注册页 |

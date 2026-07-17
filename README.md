@@ -8,26 +8,29 @@
 
 ## 效果预览
 
-| 管理端流水线 | 检索调试台 |
-|--------------|------------|
-| ![流水线](docs/screenshots/admin-pipeline.png) | ![调试](docs/screenshots/retrieval-debug.png) |
+| 知识库与文档 | 流式问答与引用 |
+|--------------|----------------|
+| ![知识库](docs/screenshots/knowledge-base.png) | ![问答](docs/screenshots/chat-citations.png) |
 
-| 用户端客服弹窗 | 流式问答与引用 |
-|----------------|----------------|
-| ![客服](docs/screenshots/user-chatbot.png) | ![问答](docs/screenshots/chat-citations.png) |
+| 模型设置 | 登录 / 注册 |
+|----------|-------------|
+| ![设置](docs/screenshots/model-settings.png) | ![登录](docs/screenshots/auth.png) |
 
-> 若本地尚未放入真实截图，可按下方「截图清单」自行补充后替换 `docs/screenshots/` 中的文件。
+> 管理端流水线、检索调试、客服弹窗等新截图可按下方「截图清单」补拍后替换；当前预览使用仓库内已有图片。
 
 ## 项目亮点
 
 - **双角色同一前端**：`role=admin|user`；Admin → `/admin/*`，User → `/` + 右下角 AI 客服
 - **可观测摄取流水线**：上传后默认自动跑通；解析 / 切分 / 向量化可查看结果并单独重跑
 - **切片随库配置**：`chunk_size` / `overlap` / `category`；公开演示库 `is_public`
-- **检索调参与调试**：TopK + `similarity_threshold`；`POST /api/retrieval/debug` 展示分数与通道
+- **检索调参与调试**：TopK + `similarity_threshold`；检索调试台 + 管理端 RAG 问答测试
+- **用户与账号**：管理员可启停用户、调整角色；个人中心支持修改密码
 - **多用户隔离**：JWT + Refresh Cookie；知识库按所有者隔离，公开库可供登录用户检索
 - **带引用问答**：SSE（`meta` / `token` / `citations` / `done` / `error`）
 - **可插拔模型**：默认本地 Ollama；可改环境变量切云端
 - **工程化**：Alembic、结构化日志、Ruff / mypy / pytest、GitHub Actions
+
+数据分层与存储选型说明见：[docs/architecture-data-model.md](docs/architecture-data-model.md)（四层模型 + 单库 vs MySQL/PG 双库）。
 
 ## 架构
 
@@ -56,7 +59,7 @@ apps/
 │   ├── alembic/
 │   ├── src/rag_api/
 │   │   ├── auth/        # 认证与角色
-│   │   ├── admin/       # 用户只读列表
+│   │   ├── admin/       # 用户启停与角色
 │   │   ├── knowledge/   # 知识库、文档详情/片段、重跑
 │   │   ├── ingestion/   # 分阶段索引
 │   │   ├── retrieval/   # 混合检索 + debug
@@ -145,11 +148,13 @@ make web-dev
 2. 上传文档，观察流水线：解析 → 切分 → 向量化；可点「重跑」
 3. 打开文档详情查看解析文本与片段表
 4. `/admin/retrieval-debug`：调 TopK / 阈值，查看命中分数
-5. `/admin/settings`：模型与 `similarity_threshold`
+5. `/admin/rag-test`：完整 RAG 问答测试（流式回答 + 引用来源）
+6. `/admin/users`：启停用户、调整角色；`/admin/profile` 修改密码
+7. `/admin/settings`：模型与 `similarity_threshold`
 
 **用户端**
 
-1. 普通账号登录首页 → 右下角「AI 客服」
+1. 普通账号登录首页 → 右下角「AI 客服」；点击邮箱进入 `/profile` 改密
 2. 选择公开库或自有库 → 流式问答 + 引用
 
 上传大小默认上限：**20MB**（`MAX_UPLOAD_MB`）。
@@ -213,19 +218,25 @@ Web 设置页只改**模型名**；密钥与 Base URL 仅在服务端环境变�
 
 ## 截图清单（上传 GitHub 前建议补齐）
 
-将真实截图保存为：
+仓库内**已提交**的截图：
+
+```text
+docs/screenshots/
+├── knowledge-base.png       # 知识库 / 文档状态（已有）
+├── chat-citations.png       # 流式回答 + 引用（已有）
+├── model-settings.png       # 模型设置（已有）
+└── auth.png                 # 登录或注册（已有）
+```
+
+升级后建议**新拍并提交**（当前 README 预览暂未引用，避免裂图）：
 
 ```text
 docs/screenshots/
 ├── admin-pipeline.png       # 管理端文档流水线时间线 + 重跑
 ├── retrieval-debug.png      # 检索调试台（分数条）
-├── user-chatbot.png         # 用户端 AI 客服弹窗
-├── chat-citations.png       # 流式回答 + 引用
-├── auth.png                 # 登录或注册页
-└── model-settings.png       # 模型与阈值设置
+├── rag-test.png             # 管理端 RAG 问答测试 + 引用
+└── user-chatbot.png         # 用户端 AI 客服弹窗
 ```
-
-占位说明见 [`docs/screenshots/README.md`](docs/screenshots/README.md)。
 
 ## 安全边界
 

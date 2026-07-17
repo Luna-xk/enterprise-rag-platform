@@ -31,15 +31,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <nav className="flex gap-4 text-sm text-slate-300">
               <Link href="/admin/knowledge-bases">知识库</Link>
               <Link href="/admin/retrieval-debug">检索调试</Link>
+              <Link href="/admin/rag-test">问答测试</Link>
               <Link href="/admin/settings">模型设置</Link>
               <Link href="/admin/users">用户</Link>
+              <Link href="/admin/profile">个人中心</Link>
             </nav>
           </div>
           <div className="flex items-center gap-3 text-sm">
             <Link className="text-slate-400 hover:text-indigo-300" href="/">
               用户端
             </Link>
-            <span className="text-slate-400">{email}</span>
+            <Link className="text-slate-400 hover:text-indigo-300" href="/admin/profile">
+              {email}
+            </Link>
             <button
               className="button bg-slate-700 hover:bg-slate-600"
               type="button"

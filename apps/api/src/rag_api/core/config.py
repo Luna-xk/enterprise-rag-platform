@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     embedding_model_api_key: str = "ollama"
     chat_context_token_budget: int = 4096
     embedding_dimensions: int = 768
+    admin_emails: str = ""
 
 
 @lru_cache

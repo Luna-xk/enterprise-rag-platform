@@ -20,8 +20,12 @@ export default function RegisterPage() {
     setError(null);
     try {
       const result = await client.register(email, password);
-      setSession(result.access_token, result.user.email);
-      router.push("/knowledge-bases");
+      setSession(
+        result.access_token,
+        result.user.email,
+        result.user.role,
+      );
+      router.push(result.user.role === "admin" ? "/admin" : "/");
     } catch (submitError) {
       setError(
         submitError instanceof Error ? submitError.message : "注册失败",
@@ -45,7 +49,7 @@ export default function RegisterPage() {
         />
         <input
           className="input"
-          placeholder="密码"
+          placeholder="密码（至少 8 位）"
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}

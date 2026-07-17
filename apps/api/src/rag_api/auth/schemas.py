@@ -13,6 +13,7 @@ class UserPublic(BaseModel):
 
     id: UUID
     email: EmailStr
+    role: str
 
 
 class TokenResponse(BaseModel):

@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator, Callable
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from rag_api.chat.prompts import (
@@ -120,6 +120,7 @@ class ChatService:
                 fts_top_k=model_settings.fts_top_k,
                 vector_top_k=model_settings.vector_top_k,
                 fusion_top_k=min(model_settings.final_top_k + 4, 12),
+                similarity_threshold=model_settings.similarity_threshold,
             )
             retrieval_query = rewrite_retrieval_query(question, history)
             chunks = await retriever.retrieve(
@@ -284,7 +285,10 @@ async def create_conversation(
     knowledge_base = await session.scalar(
         select(KnowledgeBase).where(
             KnowledgeBase.id == knowledge_base_id,
-            KnowledgeBase.user_id == user_id,
+            or_(
+                KnowledgeBase.user_id == user_id,
+                KnowledgeBase.is_public.is_(True),
+            ),
         )
     )
     if knowledge_base is None:

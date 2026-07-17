@@ -13,6 +13,7 @@ from rag_api.auth.security import (
     hash_refresh_token,
     verify_password,
 )
+from rag_api.core.config import get_settings
 from rag_api.core.models import RefreshToken, User
 
 
@@ -30,6 +31,15 @@ class InvalidRefreshTokenError(ValueError):
 
 def normalize_email(email: str) -> str:
     return email.strip().lower()
+
+
+def resolve_role_for_email(email: str) -> str:
+    admin_emails = {
+        item.strip().lower()
+        for item in get_settings().admin_emails.split(",")
+        if item.strip()
+    }
+    return "admin" if normalize_email(email) in admin_emails else "user"
 
 
 def _new_token_pair(user: User) -> tuple[str, str, RefreshToken]:
@@ -51,7 +61,11 @@ async def register_user(
     if existing is not None:
         raise EmailAlreadyRegisteredError
 
-    user = User(email=normalized, password_hash=hash_password(password))
+    user = User(
+        email=normalized,
+        password_hash=hash_password(password),
+        role=resolve_role_for_email(normalized),
+    )
     session.add(user)
     await session.flush()
     access_token, refresh_token, record = _new_token_pair(user)

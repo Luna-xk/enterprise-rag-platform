@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag_api.core.models import (
@@ -18,6 +18,23 @@ async def assert_knowledge_base_owner(
         select(KnowledgeBase).where(
             KnowledgeBase.id == knowledge_base_id,
             KnowledgeBase.user_id == user_id,
+        )
+    )
+    if knowledge_base is None:
+        raise HTTPException(status_code=404, detail="Knowledge base not found")
+    return knowledge_base
+
+
+async def assert_knowledge_base_accessible(
+    session: AsyncSession, user_id: UUID, knowledge_base_id: UUID
+) -> KnowledgeBase:
+    knowledge_base = await session.scalar(
+        select(KnowledgeBase).where(
+            KnowledgeBase.id == knowledge_base_id,
+            or_(
+                KnowledgeBase.user_id == user_id,
+                KnowledgeBase.is_public.is_(True),
+            ),
         )
     )
     if knowledge_base is None:

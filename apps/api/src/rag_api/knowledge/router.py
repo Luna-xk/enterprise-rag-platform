@@ -7,25 +7,30 @@ from fastapi import (
     Depends,
     File,
     HTTPException,
+    Query,
     UploadFile,
     status,
 )
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag_api.auth.router import get_current_user
 from rag_api.core.config import Settings, get_settings
 from rag_api.core.database import get_session
-from rag_api.core.models import Document, IngestionJob, KnowledgeBase, User
+from rag_api.core.models import Document, DocumentChunk, IngestionJob, KnowledgeBase, User
+from rag_api.ingestion.tasks import enqueue_document
 from rag_api.knowledge.schemas import (
+    DocumentDetail,
     DocumentPublic,
     JobPublic,
     KnowledgeBaseCreate,
     KnowledgeBasePublic,
     KnowledgeBaseUpdate,
+    SegmentPublic,
 )
 from rag_api.knowledge.service import (
+    assert_knowledge_base_accessible,
     assert_knowledge_base_owner,
     get_owned_document,
     get_owned_job,
@@ -35,7 +40,6 @@ from rag_api.knowledge.storage import (
     LocalFileStorage,
     UnsupportedFileError,
 )
-from rag_api.ingestion.tasks import enqueue_document
 
 router = APIRouter(tags=["knowledge"])
 
@@ -44,13 +48,11 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 SettingsDependency = Annotated[Settings, Depends(get_settings)]
 
 
-def get_document_enqueuer() -> Callable[[UUID], str]:
+def get_document_enqueuer() -> Callable[..., str]:
     return enqueue_document
 
 
-EnqueueDependency = Annotated[
-    Callable[[UUID], str], Depends(get_document_enqueuer)
-]
+EnqueueDependency = Annotated[Callable[..., str], Depends(get_document_enqueuer)]
 
 
 def _storage(settings: Settings) -> LocalFileStorage:
@@ -72,6 +74,13 @@ def _document_public(document: Document, job: IngestionJob) -> DocumentPublic:
     )
 
 
+def _validate_chunk_settings(chunk_size: int, overlap: int) -> None:
+    if overlap >= chunk_size:
+        raise HTTPException(
+            status_code=422, detail="overlap must be smaller than chunk_size"
+        )
+
+
 @router.post(
     "/api/knowledge-bases",
     response_model=KnowledgeBasePublic,
@@ -85,10 +94,17 @@ async def create_knowledge_base(
     name = payload.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="Name cannot be empty")
+    _validate_chunk_settings(payload.chunk_size, payload.overlap)
+    if payload.is_public and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Only admin can publish knowledge bases")
     knowledge_base = KnowledgeBase(
         user_id=current_user.id,
         name=name,
         description=payload.description,
+        category=payload.category,
+        chunk_size=payload.chunk_size,
+        overlap=payload.overlap,
+        is_public=payload.is_public if current_user.role == "admin" else False,
     )
     session.add(knowledge_base)
     try:
@@ -103,17 +119,28 @@ async def create_knowledge_base(
 
 @router.get("/api/knowledge-bases", response_model=list[KnowledgeBasePublic])
 async def list_knowledge_bases(
-    session: SessionDependency, current_user: CurrentUser
+    session: SessionDependency,
+    current_user: CurrentUser,
+    include_public: bool = Query(default=False),
 ) -> list[KnowledgeBase]:
-    return list(
-        (
-            await session.scalars(
-                select(KnowledgeBase)
-                .where(KnowledgeBase.user_id == current_user.id)
-                .order_by(KnowledgeBase.created_at)
+    if include_public:
+        statement = (
+            select(KnowledgeBase)
+            .where(
+                or_(
+                    KnowledgeBase.user_id == current_user.id,
+                    KnowledgeBase.is_public.is_(True),
+                )
             )
-        ).all()
-    )
+            .order_by(KnowledgeBase.created_at)
+        )
+    else:
+        statement = (
+            select(KnowledgeBase)
+            .where(KnowledgeBase.user_id == current_user.id)
+            .order_by(KnowledgeBase.created_at)
+        )
+    return list((await session.scalars(statement)).all())
 
 
 @router.get(
@@ -125,7 +152,7 @@ async def get_knowledge_base(
     session: SessionDependency,
     current_user: CurrentUser,
 ) -> KnowledgeBase:
-    return await assert_knowledge_base_owner(
+    return await assert_knowledge_base_accessible(
         session, current_user.id, knowledge_base_id
     )
 
@@ -150,6 +177,26 @@ async def update_knowledge_base(
         knowledge_base.name = name
     if "description" in payload.model_fields_set:
         knowledge_base.description = payload.description
+    if "category" in payload.model_fields_set:
+        knowledge_base.category = payload.category
+    chunk_size = (
+        payload.chunk_size
+        if payload.chunk_size is not None
+        else knowledge_base.chunk_size
+    )
+    overlap = (
+        payload.overlap if payload.overlap is not None else knowledge_base.overlap
+    )
+    if payload.chunk_size is not None or payload.overlap is not None:
+        _validate_chunk_settings(chunk_size, overlap)
+        knowledge_base.chunk_size = chunk_size
+        knowledge_base.overlap = overlap
+    if payload.is_public is not None:
+        if current_user.role != "admin":
+            raise HTTPException(
+                status_code=403, detail="Only admin can publish knowledge bases"
+            )
+        knowledge_base.is_public = payload.is_public
     try:
         await session.commit()
     except IntegrityError as error:
@@ -277,6 +324,132 @@ async def get_document(
         session, current_user.id, document_id
     )
     return _document_public(document, job)
+
+
+@router.get("/api/documents/{document_id}/detail", response_model=DocumentDetail)
+async def get_document_detail(
+    document_id: UUID,
+    session: SessionDependency,
+    current_user: CurrentUser,
+) -> DocumentDetail:
+    document, job = await get_owned_document(
+        session, current_user.id, document_id
+    )
+    segment_count = await session.scalar(
+        select(func.count())
+        .select_from(DocumentChunk)
+        .where(DocumentChunk.document_id == document_id)
+    )
+    base = _document_public(document, job)
+    return DocumentDetail(
+        **base.model_dump(),
+        parsed_text=document.parsed_text,
+        segment_count=int(segment_count or 0),
+        stage=job.stage,
+        progress=job.progress,
+    )
+
+
+@router.get(
+    "/api/documents/{document_id}/segments",
+    response_model=list[SegmentPublic],
+)
+async def list_document_segments(
+    document_id: UUID,
+    session: SessionDependency,
+    current_user: CurrentUser,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+) -> list[SegmentPublic]:
+    await get_owned_document(session, current_user.id, document_id)
+    chunks = (
+        await session.scalars(
+            select(DocumentChunk)
+            .where(DocumentChunk.document_id == document_id)
+            .order_by(DocumentChunk.start_char)
+            .offset(offset)
+            .limit(limit)
+        )
+    ).all()
+    return [
+        SegmentPublic(
+            id=chunk.id,
+            document_id=chunk.document_id,
+            content=chunk.content,
+            page_number=chunk.page_number,
+            section_title=chunk.section_title,
+            start_char=chunk.start_char,
+            end_char=chunk.end_char,
+            has_embedding=chunk.embedding is not None and len(chunk.embedding) > 0,
+        )
+        for chunk in chunks
+    ]
+
+
+async def _enqueue_pipeline_stage(
+    session: AsyncSession,
+    current_user: User,
+    document_id: UUID,
+    enqueue: Callable[..., str],
+    mode: str,
+) -> JobPublic:
+    document, job = await get_owned_document(session, current_user.id, document_id)
+    document.status = "queued"
+    document.error_message = None
+    job.stage = "validating"
+    job.progress = 0
+    job.error_message = None
+    await session.commit()
+    enqueue(document.id, mode)
+    return JobPublic.model_validate(job)
+
+
+@router.post(
+    "/api/documents/{document_id}/reparse",
+    response_model=JobPublic,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def reparse_document(
+    document_id: UUID,
+    session: SessionDependency,
+    current_user: CurrentUser,
+    enqueue: EnqueueDependency,
+) -> JobPublic:
+    return await _enqueue_pipeline_stage(
+        session, current_user, document_id, enqueue, "parse"
+    )
+
+
+@router.post(
+    "/api/documents/{document_id}/rechunk",
+    response_model=JobPublic,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def rechunk_document(
+    document_id: UUID,
+    session: SessionDependency,
+    current_user: CurrentUser,
+    enqueue: EnqueueDependency,
+) -> JobPublic:
+    return await _enqueue_pipeline_stage(
+        session, current_user, document_id, enqueue, "chunk"
+    )
+
+
+@router.post(
+    "/api/documents/{document_id}/reembed",
+    response_model=JobPublic,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def reembed_document(
+    document_id: UUID,
+    session: SessionDependency,
+    current_user: CurrentUser,
+    enqueue: EnqueueDependency,
+) -> JobPublic:
+    return await _enqueue_pipeline_stage(
+        session, current_user, document_id, enqueue, "embed"
+    )
 
 
 @router.delete(

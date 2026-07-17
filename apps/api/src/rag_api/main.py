@@ -7,11 +7,13 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from rag_api.admin.router import router as admin_router
 from rag_api.auth.router import router as auth_router
 from rag_api.chat.router import router as chat_router
 from rag_api.core.logging import configure_logging
 from rag_api.knowledge.router import router as knowledge_router
 from rag_api.providers.router import router as providers_router
+from rag_api.retrieval.router import router as retrieval_router
 
 
 def create_app() -> FastAPI:
@@ -64,6 +66,8 @@ def create_app() -> FastAPI:
     app.include_router(knowledge_router)
     app.include_router(providers_router)
     app.include_router(chat_router)
+    app.include_router(retrieval_router)
+    app.include_router(admin_router)
     return app
 
 

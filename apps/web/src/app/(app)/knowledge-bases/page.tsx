@@ -31,7 +31,7 @@ export default function KnowledgeBasesPage() {
     if (!name.trim()) {
       return;
     }
-    const created = await client.createKnowledgeBase(name.trim());
+    const created = await client.createKnowledgeBase({ name: name.trim() });
     setItems((current) => [...current, created]);
     setName("");
   }

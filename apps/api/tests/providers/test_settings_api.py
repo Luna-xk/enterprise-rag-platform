@@ -11,6 +11,7 @@ PUBLIC_FIELDS = {
     "fts_top_k",
     "final_top_k",
     "rerank_enabled",
+    "similarity_threshold",
 }
 
 
@@ -31,6 +32,7 @@ def test_model_settings_are_private_and_persist_allowed_fields(
         "fts_top_k": 18,
         "final_top_k": 6,
         "rerank_enabled": True,
+        "similarity_threshold": 0.25,
     }
     update = client.put(
         "/api/model-settings", headers=first_user, json=payload

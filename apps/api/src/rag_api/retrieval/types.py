@@ -21,6 +21,7 @@ class RetrievedChunk:
     start_char: int
     end_char: int
     score: float
+    source: str = "rrf"
 
 
 @dataclass(frozen=True)

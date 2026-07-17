@@ -11,6 +11,7 @@ type ModelSettings = {
   embedding_model: string;
   rerank_enabled: boolean;
   final_top_k: number;
+  similarity_threshold: number;
 };
 
 export default function SettingsPage() {
@@ -88,6 +89,23 @@ export default function SettingsPage() {
             }
           />
           启用重排
+        </label>
+        <label className="block space-y-2">
+          <span>相似度阈值 ({settings.similarity_threshold})</span>
+          <input
+            className="input"
+            type="number"
+            min={0}
+            max={1}
+            step={0.05}
+            value={settings.similarity_threshold}
+            onChange={(event) =>
+              setSettings({
+                ...settings,
+                similarity_threshold: Number(event.target.value),
+              })
+            }
+          />
         </label>
         <button className="button" onClick={() => void save()} type="button">
           保存

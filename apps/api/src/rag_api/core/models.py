@@ -53,10 +53,16 @@ class UUIDPrimaryKeyMixin:
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "users"
-    __table_args__ = (UniqueConstraint("email", name="uq_users_email"),)
+    __table_args__ = (
+        UniqueConstraint("email", name="uq_users_email"),
+        CheckConstraint("role IN ('admin', 'user')", name="ck_users_role"),
+    )
 
     email: Mapped[str] = mapped_column(String(320))
     password_hash: Mapped[str] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(
+        String(16), default="user", server_default="user"
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true"
     )
@@ -107,6 +113,9 @@ class UserModelSettings(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     rerank_enabled: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="false"
     )
+    similarity_threshold: Mapped[float] = mapped_column(
+        Float, default=0.2, server_default="0.2"
+    )
 
 
 class KnowledgeBase(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -122,6 +131,16 @@ class KnowledgeBase(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     name: Mapped[str] = mapped_column(String(255))
     description: Mapped[str | None] = mapped_column(Text)
+    category: Mapped[str | None] = mapped_column(String(255))
+    chunk_size: Mapped[int] = mapped_column(
+        Integer, default=800, server_default="800"
+    )
+    overlap: Mapped[int] = mapped_column(
+        Integer, default=120, server_default="120"
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
 
 
 class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -150,6 +169,7 @@ class Document(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(16), default="queued", server_default="queued"
     )
     error_message: Mapped[str | None] = mapped_column(Text)
+    parsed_text: Mapped[str | None] = mapped_column(Text)
 
 
 class DocumentChunk(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

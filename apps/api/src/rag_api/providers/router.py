@@ -27,6 +27,7 @@ class ModelSettingsPublic(BaseModel):
     fts_top_k: int
     final_top_k: int
     rerank_enabled: bool
+    similarity_threshold: float
 
 
 class ModelSettingsUpdate(BaseModel):
@@ -42,6 +43,7 @@ class ModelSettingsUpdate(BaseModel):
     fts_top_k: int | None = Field(default=None, ge=1, le=100)
     final_top_k: int | None = Field(default=None, ge=1, le=50)
     rerank_enabled: bool | None = None
+    similarity_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 async def _get_or_create(

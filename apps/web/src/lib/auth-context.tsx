@@ -8,13 +8,14 @@ import {
   useState,
 } from "react";
 
-import { ApiClient } from "@/lib/api/client";
+import { ApiClient, type UserRole } from "@/lib/api/client";
 
 type AuthContextValue = {
   accessToken: string | null;
   email: string | null;
+  role: UserRole | null;
   client: ApiClient;
-  setSession: (token: string, email: string) => void;
+  setSession: (token: string, email: string, role: UserRole) => void;
   clearSession: () => void;
 };
 
@@ -23,10 +24,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
 
   const clearSession = useCallback(() => {
     setAccessToken(null);
     setEmail(null);
+    setRole(null);
   }, []);
 
   const client = useMemo(
@@ -43,14 +46,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       accessToken,
       email,
+      role,
       client,
-      setSession: (token: string, userEmail: string) => {
+      setSession: (token: string, userEmail: string, userRole: UserRole) => {
         setAccessToken(token);
         setEmail(userEmail);
+        setRole(userRole);
       },
       clearSession,
     }),
-    [accessToken, email, client, clearSession],
+    [accessToken, email, role, client, clearSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

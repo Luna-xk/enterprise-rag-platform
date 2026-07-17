@@ -27,13 +27,14 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
 
     previous = {
         name: os.environ.get(name)
-        for name in ("JWT_SECRET", "STORAGE_PATH", "MAX_UPLOAD_MB")
+        for name in ("JWT_SECRET", "STORAGE_PATH", "MAX_UPLOAD_MB", "ADMIN_EMAILS")
     }
     os.environ.update(
         {
             "JWT_SECRET": "test-only-jwt-secret-at-least-32-bytes",
             "STORAGE_PATH": str(tmp_path / "uploads"),
             "MAX_UPLOAD_MB": "1",
+            "ADMIN_EMAILS": "",
         }
     )
     get_settings.cache_clear()
@@ -54,7 +55,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = override_session
     app.dependency_overrides[get_async_session_factory] = lambda: session_factory
     app.dependency_overrides[get_document_enqueuer] = lambda: (
-        lambda document_id: f"test-task-{document_id}"
+        lambda document_id, mode="full": f"test-task-{document_id}-{mode}"
     )
     with TestClient(app) as test_client:
         yield test_client

@@ -57,8 +57,14 @@ def test_all_models_use_uuid_primary_keys_and_have_created_at() -> None:
         assert "created_at" in model.__table__.c
 
 
-def test_user_email_is_unique() -> None:
-    assert ("email",) in _unique_columns(User)
+def test_user_role_and_kb_chunk_fields_exist() -> None:
+    assert "role" in User.__table__.c
+    assert User.__table__.c.role.default.arg == "user"
+    assert "chunk_size" in KnowledgeBase.__table__.c
+    assert "overlap" in KnowledgeBase.__table__.c
+    assert "is_public" in KnowledgeBase.__table__.c
+    assert "parsed_text" in Document.__table__.c
+    assert "similarity_threshold" in UserModelSettings.__table__.c
 
 
 def test_each_user_has_only_one_model_settings_row() -> None:

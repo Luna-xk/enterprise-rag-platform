@@ -20,8 +20,12 @@ export default function LoginPage() {
     setError(null);
     try {
       const result = await client.login(email, password);
-      setSession(result.access_token, result.user.email);
-      router.push("/knowledge-bases");
+      setSession(
+        result.access_token,
+        result.user.email,
+        result.user.role,
+      );
+      router.push(result.user.role === "admin" ? "/admin" : "/");
     } catch (submitError) {
       setError(
         submitError instanceof Error ? submitError.message : "登录失败",

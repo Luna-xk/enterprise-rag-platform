@@ -2,25 +2,51 @@ export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE?.replace(/\/$/, "") ||
   "http://127.0.0.1:8000";
 
+export type UserRole = "admin" | "user";
+
 export type TokenResponse = {
   access_token: string;
-  user: { id: string; email: string };
+  user: { id: string; email: string; role: UserRole };
 };
 
 export type KnowledgeBase = {
   id: string;
   name: string;
   description: string | null;
+  category: string | null;
+  chunk_size: number;
+  overlap: number;
+  is_public: boolean;
   created_at: string;
+  updated_at: string;
 };
 
 export type DocumentItem = {
   id: string;
+  knowledge_base_id: string;
   original_name: string;
   status: string;
   error_message: string | null;
   job_id: string;
   created_at: string;
+};
+
+export type DocumentDetail = DocumentItem & {
+  parsed_text: string | null;
+  segment_count: number;
+  stage: string;
+  progress: number;
+};
+
+export type SegmentItem = {
+  id: string;
+  document_id: string;
+  content: string;
+  page_number: number | null;
+  section_title: string | null;
+  start_char: number;
+  end_char: number;
+  has_embedding: boolean;
 };
 
 export type Conversation = {
@@ -43,6 +69,28 @@ export type MessageItem = {
   content: string;
   citations: Citation[];
   created_at: string;
+};
+
+export type ModelSettings = {
+  chat_model: string;
+  embedding_model: string;
+  rerank_model: string | null;
+  temperature: number;
+  vector_top_k: number;
+  fts_top_k: number;
+  final_top_k: number;
+  rerank_enabled: boolean;
+  similarity_threshold: number;
+};
+
+export type RetrievalHit = {
+  chunk_id: string;
+  document_id: string;
+  document_name: string;
+  locator: string;
+  content_preview: string;
+  score: number;
+  source: "fts" | "vector" | "rrf";
 };
 
 type ApiClientOptions = {
@@ -88,7 +136,11 @@ export class ApiClient {
     if (token) {
       headers.set("Authorization", `Bearer ${token}`);
     }
-    if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    if (
+      init.body &&
+      !(init.body instanceof FormData) &&
+      !headers.has("Content-Type")
+    ) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -130,14 +182,45 @@ export class ApiClient {
     });
   }
 
-  listKnowledgeBases() {
-    return this.request<KnowledgeBase[]>("/api/knowledge-bases");
+  me() {
+    return this.request<{ id: string; email: string; role: UserRole }>(
+      "/api/auth/me",
+    );
   }
 
-  createKnowledgeBase(name: string, description?: string) {
+  listKnowledgeBases(includePublic = false) {
+    const query = includePublic ? "?include_public=true" : "";
+    return this.request<KnowledgeBase[]>(`/api/knowledge-bases${query}`);
+  }
+
+  createKnowledgeBase(payload: {
+    name: string;
+    description?: string;
+    category?: string;
+    chunk_size?: number;
+    overlap?: number;
+    is_public?: boolean;
+  }) {
     return this.request<KnowledgeBase>("/api/knowledge-bases", {
       method: "POST",
-      body: JSON.stringify({ name, description }),
+      body: JSON.stringify(payload),
+    });
+  }
+
+  updateKnowledgeBase(
+    id: string,
+    payload: Partial<{
+      name: string;
+      description: string | null;
+      category: string | null;
+      chunk_size: number;
+      overlap: number;
+      is_public: boolean;
+    }>,
+  ) {
+    return this.request<KnowledgeBase>(`/api/knowledge-bases/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
     });
   }
 
@@ -156,6 +239,34 @@ export class ApiClient {
     );
   }
 
+  getDocumentDetail(documentId: string) {
+    return this.request<DocumentDetail>(`/api/documents/${documentId}/detail`);
+  }
+
+  listSegments(documentId: string) {
+    return this.request<SegmentItem[]>(
+      `/api/documents/${documentId}/segments`,
+    );
+  }
+
+  reparseDocument(documentId: string) {
+    return this.request(`/api/documents/${documentId}/reparse`, {
+      method: "POST",
+    });
+  }
+
+  rechunkDocument(documentId: string) {
+    return this.request(`/api/documents/${documentId}/rechunk`, {
+      method: "POST",
+    });
+  }
+
+  reembedDocument(documentId: string) {
+    return this.request(`/api/documents/${documentId}/reembed`, {
+      method: "POST",
+    });
+  }
+
   retryJob(jobId: string) {
     return this.request(`/api/jobs/${jobId}/retry`, { method: "POST" });
   }
@@ -171,5 +282,39 @@ export class ApiClient {
     return this.request<MessageItem[]>(
       `/api/conversations/${conversationId}/messages`,
     );
+  }
+
+  getModelSettings() {
+    return this.request<ModelSettings>("/api/model-settings");
+  }
+
+  updateModelSettings(payload: Partial<ModelSettings>) {
+    return this.request<ModelSettings>("/api/model-settings", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  retrievalDebug(payload: {
+    knowledge_base_id: string;
+    query: string;
+    final_top_k?: number;
+    similarity_threshold?: number;
+  }) {
+    return this.request<{
+      query: string;
+      final_top_k: number;
+      similarity_threshold: number;
+      hits: RetrievalHit[];
+    }>("/api/retrieval/debug", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  listAdminUsers() {
+    return this.request<
+      Array<{ id: string; email: string; role: string; is_active: boolean }>
+    >("/api/admin/users");
   }
 }

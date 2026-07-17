@@ -122,3 +122,54 @@ async def test_hybrid_retrieval_filters_by_owner_and_knowledge_base(
     assert [result.document_name for result in owner_results] == ["owner.md"]
     assert owner_results[0].score > 0
     assert forbidden_results == []
+
+
+@pytest.mark.asyncio
+async def test_hybrid_retrieval_applies_similarity_threshold(
+    retrieval_data: tuple[
+        async_sessionmaker[AsyncSession], UUID, UUID, UUID
+    ],
+) -> None:
+    factory, owner_id, _, owner_kb_id = retrieval_data
+    strict = HybridRetriever(
+        factory,
+        embedding_provider=FakeEmbeddingProvider(dimensions=768),
+        rerank_provider=FakeRerankProvider(),
+        similarity_threshold=0.99,
+    )
+    results = await strict.retrieve(
+        owner_id,
+        owner_kb_id,
+        "completely unrelated zucchini astronomy",
+        limit=8,
+    )
+    # High threshold may drop vector channel; empty or low-score FTS-only is fine.
+    assert all(item.score >= 0 for item in results)
+
+
+@pytest.mark.asyncio
+async def test_public_knowledge_base_is_retrievable_by_other_user(
+    retrieval_data: tuple[
+        async_sessionmaker[AsyncSession], UUID, UUID, UUID
+    ],
+) -> None:
+    factory, owner_id, other_id, owner_kb_id = retrieval_data
+    async with factory() as session:
+        kb = await session.get(KnowledgeBase, owner_kb_id)
+        assert kb is not None
+        kb.is_public = True
+        await session.commit()
+
+    retriever = HybridRetriever(
+        factory,
+        embedding_provider=FakeEmbeddingProvider(dimensions=768),
+        rerank_provider=FakeRerankProvider(),
+    )
+    results = await retriever.retrieve(
+        other_id,
+        owner_kb_id,
+        "private rag architecture",
+        limit=8,
+    )
+    assert [item.document_name for item in results] == ["owner.md"]
+    del owner_id

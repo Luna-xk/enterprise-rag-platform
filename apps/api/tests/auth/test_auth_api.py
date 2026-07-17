@@ -147,3 +147,5 @@ def test_me_returns_current_user(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json()["email"] == "owner@example.com"
+    assert response.json()["role"] == "user"
+    assert payload["user"]["role"] == "user"

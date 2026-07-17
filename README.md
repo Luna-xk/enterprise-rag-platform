@@ -8,15 +8,23 @@
 
 ## 效果预览
 
-| 知识库与文档 | 流式问答与引用 |
-|--------------|----------------|
-| ![知识库](docs/screenshots/knowledge-base.png) | ![问答](docs/screenshots/chat-citations.png) |
+| 管理端流水线 | 检索调试台 |
+|--------------|------------|
+| ![流水线](docs/screenshots/admin-pipeline.png) | ![调试](docs/screenshots/retrieval-debug.png) |
+
+| 管理端 RAG 问答测试 | 用户端客服弹窗 |
+|--------------------|----------------|
+| ![问答测试](docs/screenshots/rag-test.png) | ![客服](docs/screenshots/user-chatbot.png) |
+
+| 流式问答与引用 | 知识库与文档 |
+|----------------|--------------|
+| ![问答](docs/screenshots/chat-citations.png) | ![知识库](docs/screenshots/knowledge-base.png) |
 
 | 模型设置 | 登录 / 注册 |
 |----------|-------------|
 | ![设置](docs/screenshots/model-settings.png) | ![登录](docs/screenshots/auth.png) |
 
-> 管理端流水线、检索调试、客服弹窗等新截图可按下方「截图清单」补拍后替换；当前预览使用仓库内已有图片。
+> `admin-pipeline` / `retrieval-debug` / `rag-test` / `user-chatbot` 目前为占位图（由已有截图复制，避免 GitHub 裂图）。请在本地按真实页面截图后**同名覆盖**再 push。
 
 ## 项目亮点
 
@@ -216,27 +224,21 @@ Web 设置页只改**模型名**；密钥与 Base URL 仅在服务端环境变�
 | 问答「没有找到资料」 | 文档须为 `succeeded`；可在检索调试台降低阈值 |
 | 上传后一直 queued | 启动 `make worker`，并检查 Redis |
 
-## 截图清单（上传 GitHub 前建议补齐）
-
-仓库内**已提交**的截图：
+## 截图清单
 
 ```text
 docs/screenshots/
-├── knowledge-base.png       # 知识库 / 文档状态（已有）
-├── chat-citations.png       # 流式回答 + 引用（已有）
-├── model-settings.png       # 模型设置（已有）
-└── auth.png                 # 登录或注册（已有）
+├── admin-pipeline.png       # 管理端文档流水线（请用真实截图覆盖占位）
+├── retrieval-debug.png      # 检索调试台（请用真实截图覆盖占位）
+├── rag-test.png             # 管理端 RAG 问答测试（请用真实截图覆盖占位）
+├── user-chatbot.png         # 用户端 AI 客服弹窗（请用真实截图覆盖占位）
+├── chat-citations.png       # 流式回答 + 引用
+├── knowledge-base.png       # 知识库 / 文档状态
+├── model-settings.png       # 模型设置
+└── auth.png                 # 登录或注册
 ```
 
-升级后建议**新拍并提交**（当前 README 预览暂未引用，避免裂图）：
-
-```text
-docs/screenshots/
-├── admin-pipeline.png       # 管理端文档流水线时间线 + 重跑
-├── retrieval-debug.png      # 检索调试台（分数条）
-├── rag-test.png             # 管理端 RAG 问答测试 + 引用
-└── user-chatbot.png         # 用户端 AI 客服弹窗
-```
+占位说明见 [`docs/screenshots/README.md`](docs/screenshots/README.md)。
 
 ## 安全边界
 
